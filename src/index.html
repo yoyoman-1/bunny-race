@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ctext y='14' font-size='14'%3E%F0%9F%90%B0%3C/text%3E%3C/svg%3E">
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<title>Bunny Race</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: #15181f;
+    overflow: hidden;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    font-family: -apple-system, "Segoe UI", sans-serif;
+  }
+  #app {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #stage {
+    position: relative;
+    background: #000;
+    overflow: hidden;
+  }
+  #stage canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  /* --ui-scale is set by main.js on every resize: 1.0 at a common phone
+     stage width (390px), tracking min(stageWidth, stageHeight) elsewhere.
+     Using it (not vw) keeps HUD text proportional to the actual game box
+     instead of the raw window - the fix for the old overlap/overflow bug
+     on wide-but-short desktop windows. :root fallback covers the first
+     paint before JS runs. */
+  :root { --ui-scale: 1; }
+  #hud {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    color: #fff;
+    font-size: calc(16px * var(--ui-scale));
+    text-shadow: 0 1px 3px rgba(0,0,0,.8);
+  }
+  #speedLabel {
+    position: absolute;
+    top: calc(12px * var(--ui-scale));
+    left: calc(12px * var(--ui-scale));
+  }
+  #stateLabel {
+    position: absolute;
+    top: calc(12px * var(--ui-scale));
+    right: calc(12px * var(--ui-scale));
+    text-align: right;
+  }
+  #chargeRingWrap {
+    position: absolute;
+    left: 50%;
+    bottom: calc(39px * var(--ui-scale));
+    transform: translateX(-50%);
+    width: calc(86px * var(--ui-scale));
+    height: calc(86px * var(--ui-scale));
+  }
+  #chargeRingWrap svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  #chargeRingBg { fill: none; stroke: rgba(255,255,255,0.25); stroke-width: 8; }
+  #chargeRingFg { fill: none; stroke: #ffd24a; stroke-width: 8; stroke-linecap: round; transition: stroke 0.1s; }
+  #loadMsg {
+    position: absolute;
+    left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    color: #ddd;
+    font-size: calc(13px * var(--ui-scale));
+  }
+  #lapLabel {
+    position: absolute;
+    top: calc(12px * var(--ui-scale));
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: calc(13px * var(--ui-scale));
+  }
+  #standings {
+    position: absolute;
+    top: calc(40px * var(--ui-scale));
+    right: calc(12px * var(--ui-scale));
+    font-size: calc(11px * var(--ui-scale));
+    text-align: right;
+    line-height: 1.5;
+    background: rgba(0,0,0,0.3);
+    padding: calc(4px * var(--ui-scale)) calc(6px * var(--ui-scale));
+    border-radius: calc(4px * var(--ui-scale));
+  }
+  #standings .me { color: #ffd24a; font-weight: bold; }
+  #finishScreen {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(10,12,18,0.78);
+    pointer-events: auto;
+  }
+  #finishBox {
+    background: #20242e;
+    color: #fff;
+    border-radius: calc(12px * var(--ui-scale));
+    padding: calc(20px * var(--ui-scale)) calc(23px * var(--ui-scale));
+    width: 76%;
+    max-width: calc(420px * var(--ui-scale));
+    text-align: center;
+  }
+  #finishBox h2 { font-size: calc(23px * var(--ui-scale)); margin: 0 0 calc(12px * var(--ui-scale)); color: #ffd24a; }
+  #finishTable { width: 100%; border-collapse: collapse; font-size: calc(14px * var(--ui-scale)); }
+  #finishTable td { padding: calc(5px * var(--ui-scale)) calc(2px * var(--ui-scale)); border-bottom: 1px solid rgba(255,255,255,0.15); }
+  #finishTable tr.me td { color: #ffd24a; font-weight: bold; }
+  #restartBtn {
+    margin-top: calc(16px * var(--ui-scale));
+    font-size: calc(16px * var(--ui-scale));
+    padding: calc(10px * var(--ui-scale)) calc(23px * var(--ui-scale));
+    border-radius: calc(8px * var(--ui-scale));
+    border: none;
+    background: #ffd24a;
+    color: #20242e;
+    font-weight: bold;
+  }
+  #vignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse at center, rgba(0,0,0,0) 58%, rgba(10,14,22,0.55) 100%);
+  }
+  #flashOverlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: #fff6d8;
+    opacity: 0;
+  }
+  #errBox {
+    position: absolute;
+    left: calc(8px * var(--ui-scale)); bottom: calc(8px * var(--ui-scale));
+    max-width: 90%;
+    max-height: 30%;
+    overflow: auto;
+    background: rgba(160,0,0,0.85);
+    color: #fff;
+    font-size: calc(10px * var(--ui-scale));
+    padding: calc(4px * var(--ui-scale));
+    white-space: pre-wrap;
+    display: none;
+  }
+  #muteBtn {
+    position: absolute;
+    right: calc(66px * var(--ui-scale));
+    bottom: calc(14px * var(--ui-scale));
+    width: calc(44px * var(--ui-scale));
+    height: calc(44px * var(--ui-scale));
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.25);
+    background: rgba(10,12,18,0.45);
+    color: #e8eef7;
+    font-size: calc(17px * var(--ui-scale));
+    cursor: pointer;
+    z-index: 6;
+    display: grid;
+    place-items: center;
+  }
+  #muteBtn:hover { background: rgba(10,12,18,0.65); }
+  #fullscreenBtn {
+    position: absolute;
+    right: calc(12px * var(--ui-scale));
+    bottom: calc(12px * var(--ui-scale));
+    width: calc(34px * var(--ui-scale));
+    height: calc(34px * var(--ui-scale));
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.35);
+    background: rgba(10,12,18,0.4);
+    color: #fff;
+    font-size: calc(15px * var(--ui-scale));
+    line-height: 1;
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  #fullscreenBtn:hover { background: rgba(10,12,18,0.65); }
+  #controlHint {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100px * var(--ui-scale));
+    transform: translateX(-50%);
+    max-width: 86%;
+    text-align: center;
+    color: #fff;
+    font-size: calc(13px * var(--ui-scale));
+    background: rgba(10,12,18,0.55);
+    padding: calc(8px * var(--ui-scale)) calc(14px * var(--ui-scale));
+    border-radius: calc(10px * var(--ui-scale));
+    line-height: 1.6;
+    pointer-events: none;
+    transition: opacity 0.6s ease;
+    opacity: 1;
+  }
+  #controlHint.hidden { opacity: 0; }
+</style>
+</head>
+<body>
+  <div id="app">
+    <div id="stage">
+      <div id="loadMsg">載入中…</div>
+      <div id="hud">
+        <div id="speedLabel">SPEED --</div>
+        <div id="stateLabel">READY</div>
+        <div id="lapLabel">LAP 1/3</div>
+        <div id="standings"></div>
+        <div id="chargeRingWrap">
+          <svg viewBox="0 0 100 100">
+            <circle id="chargeRingBg" cx="50" cy="50" r="42"></circle>
+            <circle id="chargeRingFg" cx="50" cy="50" r="42" stroke-dasharray="264" stroke-dashoffset="264"></circle>
+          </svg>
+        </div>
+      </div>
+      <div id="finishScreen">
+        <div id="finishBox">
+          <h2>完賽！</h2>
+          <table id="finishTable"></table>
+          <button id="restartBtn">再賽一場</button>
+        </div>
+      </div>
+      <div id="vignette"></div>
+      <div id="flashOverlay"></div>
+      <div id="controlHint"></div>
+      <button id="muteBtn" title="音效開關">🔊</button>
+      <button id="fullscreenBtn" title="全螢幕">⛶</button>
+      <div id="errBox"></div>
+    </div>
+  </div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three.module.min.js",
+      "three/addons/": "./vendor/addons/"
+    }
+  }
+  </script>
+  <script>
+    // Surface any uncaught error on-screen since mobile browsers have no devtools handy.
+    window.addEventListener('error', (e) => {
+      const box = document.getElementById('errBox');
+      box.style.display = 'block';
+      box.textContent += '[error] ' + e.message + '\n';
+    });
+    window.addEventListener('unhandledrejection', (e) => {
+      const box = document.getElementById('errBox');
+      box.style.display = 'block';
+      box.textContent += '[promise] ' + (e.reason && e.reason.message || e.reason) + '\n';
+    });
+  </script>
+  <script type="module" src="./main.js?v=23"></script>
+</body>
+</html>

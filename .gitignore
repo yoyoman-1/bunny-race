@@ -1,0 +1,8 @@
+# Verification renders and screenshots: ~52MB of them, regenerated any time
+# by the build/cdp_*.mjs harnesses. The scripts are worth keeping, the output
+# is not.
+build/*.png
+blender/*.blend
+blender/*.blend1
+assets/*.bak
+node_modules/
