@@ -81,7 +81,10 @@ new Promise((resolve) => {
     // key down until the rabbit was out in the grass, which looked like a
     // difficulty problem and was actually a broken simulated controller.
     const err = want - h.lateral;
-    const dir = err > 0.35 ? 'ArrowRight' : err < -0.35 ? 'ArrowLeft' : null;
+    // ArrowRight now DECREASES lateral (+lateral is track-left; the game used
+    // to be inverted and this controller was written against that). Keep the
+    // mapping explicit so it cannot silently flip again.
+    const dir = err > 0.35 ? 'ArrowLeft' : err < -0.35 ? 'ArrowRight' : null;
     if (dir !== g.__dir) {
       if (g.__dir) window.dispatchEvent(new KeyboardEvent('keyup', { code: g.__dir }));
       if (dir) window.dispatchEvent(new KeyboardEvent('keydown', { code: dir }));

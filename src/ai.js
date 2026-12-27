@@ -5,9 +5,9 @@
 // as nuanced as the player's hand-feel, just rhythmic rather than a
 // constant glide, with a per-AI Perfect Hop success rate for difficulty.
 import * as THREE from 'three';
-import { PHYSICS, speedForTier } from './player.js?v=25';
-import { createAnimDriver } from './visual.js?v=25';
-import { createTrail } from './trail.js?v=25';
+import { PHYSICS, speedForTier } from './player.js?v=26';
+import { createAnimDriver } from './visual.js?v=26';
+import { createTrail } from './trail.js?v=26';
 
 const {
   BASE_SPEED, MAX_CHARGE_SPEED, CHARGE_MAX_MS, MAX_TIER,

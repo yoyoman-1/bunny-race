@@ -9,9 +9,9 @@
 //            into a stumble (speed resets to base, brief control lock)
 //   stumble  short recovery lock-out after a missed landing
 import * as THREE from 'three';
-import { createAnimDriver } from './visual.js?v=25';
-import { createTrail } from './trail.js?v=25';
-import * as sfx from './audio.js?v=25';
+import { createAnimDriver } from './visual.js?v=26';
+import { createTrail } from './trail.js?v=26';
+import * as sfx from './audio.js?v=26';
 
 const BASE_SPEED = 6;        // units/sec at tier 0
 const MAX_CHARGE_SPEED = 14; // units/sec at full charge release (race start)
@@ -30,6 +30,19 @@ export function speedForTier(tier) {
   return Math.min(BASE_SPEED + tier * TIER_STEP, SPEED_CAP);
 }
 const STEER_SPEED = 11;      // lateral units/sec at full steer input while airborne
+// Steering was inverted: pressing right sent the rabbit left.
+//
+// track.js builds its side vector as `up x tangent`, which for a Y-up
+// right-handed system points to the traveller's LEFT - its own code names
+// `p + side*HALF_WIDTH` "left". So +lateral is track-left, while the input
+// layer reports +steerAxis for screen-right. The two conventions are
+// opposites, and nothing converted between them.
+//
+// Fixed here, at the single point where input becomes movement, rather than
+// by flipping the sign of `lateral` itself: that convention is baked into
+// curvature/lineGain, AI line targeting, item placements and the starting
+// grid stagger, and changing it would silently invert all of them too.
+const STEER_TO_LATERAL = -1;
 const CROUCH_SCALE_Y = 0.55;
 const CROUCH_SCALE_XZ = 1.18;
 
@@ -181,7 +194,7 @@ export function createPlayer(scene, track, input, rabbitAsset) {
       applyCrouchVisual(0.15 + s.chargeRatio * 0.85);
     } else if (s.state === 'air') {
       applyCrouchVisual(0);
-      const steer = input.state.steerAxis;
+      const steer = input.state.steerAxis * STEER_TO_LATERAL;
       s.lateral = track.clampLateral(s.lateral + steer * STEER_SPEED * dt);
       s.onTrack = track.isOnTrack(s.lateral);
       advance(dt, 1);
@@ -239,7 +252,9 @@ export function createPlayer(scene, track, input, rabbitAsset) {
   function getLandingPrediction() {
     if (s.state !== 'air') return null;
     const remain = Math.max(0, s.airDuration - s.airTime);
-    const steer = input.state.steerAxis;
+    // Must use the same conversion, or the landing marker predicts the
+    // mirror image of where the rabbit is actually going to come down.
+    const steer = input.state.steerAxis * STEER_TO_LATERAL;
     const lateral = track.clampLateral(s.lateral + steer * STEER_SPEED * remain);
     const onTrack = track.isOnTrack(lateral);
     // Use the gain at the CURRENT point as an approximation; integrating the

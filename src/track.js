@@ -6,7 +6,7 @@
 // math, and lets us detect grass (off-track) with a simple |lateral| test.
 
 import * as THREE from 'three';
-import { toonify } from './toon.js?v=25';
+import { toonify } from './toon.js?v=26';
 
 const HALF_WIDTH = 5.5; // track is 11 units wide
 const MAX_LATERAL = HALF_WIDTH * 1.8; // clamp so steering can't run off forever

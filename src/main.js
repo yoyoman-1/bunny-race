@@ -1,16 +1,16 @@
 import * as THREE from 'three';
-import { loadRabbit, loadProps } from './assets.js?v=25';
-import { createTrack } from './track.js?v=25';
-import { createInput } from './input.js?v=25';
-import { createPlayer } from './player.js?v=25';
-import { createAI, AI_CONFIGS } from './ai.js?v=25';
-import { createRace, LAPS } from './race.js?v=25';
-import { createItems } from './items.js?v=25';
-import { createSky } from './sky.js?v=25';
-import { createImpactFX, createTimingCue, createLandingMarker, createSpeedStreaks } from './fx.js?v=25';
-import { createWorld } from './world.js?v=25';
-import * as sfx from './audio.js?v=25';
-import { decorateTrack } from './decorate.js?v=25';
+import { loadRabbit, loadProps } from './assets.js?v=26';
+import { createTrack } from './track.js?v=26';
+import { createInput } from './input.js?v=26';
+import { createPlayer } from './player.js?v=26';
+import { createAI, AI_CONFIGS } from './ai.js?v=26';
+import { createRace, LAPS } from './race.js?v=26';
+import { createItems } from './items.js?v=26';
+import { createSky } from './sky.js?v=26';
+import { createImpactFX, createTimingCue, createLandingMarker, createSpeedStreaks } from './fx.js?v=26';
+import { createWorld } from './world.js?v=26';
+import * as sfx from './audio.js?v=26';
+import { decorateTrack } from './decorate.js?v=26';
 
 const stageEl = document.getElementById('stage');
 const loadMsg = document.getElementById('loadMsg');
