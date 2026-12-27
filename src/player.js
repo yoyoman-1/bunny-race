@@ -9,9 +9,9 @@
 //            into a stumble (speed resets to base, brief control lock)
 //   stumble  short recovery lock-out after a missed landing
 import * as THREE from 'three';
-import { createAnimDriver } from './visual.js?v=23';
-import { createTrail } from './trail.js?v=23';
-import * as sfx from './audio.js?v=23';
+import { createAnimDriver } from './visual.js?v=25';
+import { createTrail } from './trail.js?v=25';
+import * as sfx from './audio.js?v=25';
 
 const BASE_SPEED = 6;        // units/sec at tier 0
 const MAX_CHARGE_SPEED = 14; // units/sec at full charge release (race start)
@@ -283,6 +283,7 @@ export function createPlayer(scene, track, input, rabbitAsset) {
         earlyPress: s.earlyPress,
         lineGain: s.lineGain,
         lateral: s.lateral,
+        steerAxis: input.state.steerAxis,
       };
     },
   };

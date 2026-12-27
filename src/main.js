@@ -1,16 +1,16 @@
 import * as THREE from 'three';
-import { loadRabbit, loadProps } from './assets.js?v=23';
-import { createTrack } from './track.js?v=23';
-import { createInput } from './input.js?v=23';
-import { createPlayer } from './player.js?v=23';
-import { createAI, AI_CONFIGS } from './ai.js?v=23';
-import { createRace, LAPS } from './race.js?v=23';
-import { createItems } from './items.js?v=23';
-import { createSky } from './sky.js?v=23';
-import { createImpactFX, createTimingCue, createLandingMarker, createSpeedStreaks } from './fx.js?v=23';
-import { createWorld } from './world.js?v=23';
-import * as sfx from './audio.js?v=23';
-import { decorateTrack } from './decorate.js?v=23';
+import { loadRabbit, loadProps } from './assets.js?v=25';
+import { createTrack } from './track.js?v=25';
+import { createInput } from './input.js?v=25';
+import { createPlayer } from './player.js?v=25';
+import { createAI, AI_CONFIGS } from './ai.js?v=25';
+import { createRace, LAPS } from './race.js?v=25';
+import { createItems } from './items.js?v=25';
+import { createSky } from './sky.js?v=25';
+import { createImpactFX, createTimingCue, createLandingMarker, createSpeedStreaks } from './fx.js?v=25';
+import { createWorld } from './world.js?v=25';
+import * as sfx from './audio.js?v=25';
+import { decorateTrack } from './decorate.js?v=25';
 
 const stageEl = document.getElementById('stage');
 const loadMsg = document.getElementById('loadMsg');
@@ -73,24 +73,30 @@ setTimeout(hideHint, 8000);
 // or narrows the *horizontal* FOV - how far down the track you can see
 // stays identical on every device). ---
 const ASPECT = 9 / 16;
+const BASE_FOV = 62;
+const MAX_FOV = 80;
+// Horizontal field held constant on portrait screens: 62 vertical inside the
+// old 9:16 box works out to ~37 degrees horizontal, so keep that.
+const PORTRAIT_HFOV = 37;
+const RAD = Math.PI / 180;
+function vFovForHFov(hFovDeg, aspect) {
+  return (2 * Math.atan(Math.tan((hFovDeg * RAD) / 2) / aspect)) / RAD;
+}
+// Declared HERE, above layoutStage/resize, because resize() is called during
+// module evaluation. Declaring it further down put it in the temporal dead
+// zone at that moment, which aborted the whole module before boot() ran.
+let baseFov = BASE_FOV;
+
 function layoutStage() {
   const ww = window.innerWidth;
   const wh = window.innerHeight;
-  let w, h;
-  if (ww / wh >= 1) {
-    // Landscape / desktop widescreen: full-bleed, no pillarboxing.
-    w = ww;
-    h = wh;
-  } else if (ww / wh > ASPECT) {
-    h = wh;
-    w = h * ASPECT;
-  } else {
-    w = ww;
-    h = w / ASPECT;
-  }
-  stageEl.style.width = `${w}px`;
-  stageEl.style.height = `${h}px`;
-  return { w, h };
+  // Full-bleed on every shape of screen. The portrait branch used to letterbox
+  // into a fixed 9:16 box, which made sense when phones were 16:9 and is pure
+  // waste now that they are 19.5:9 or taller - measured on a 390x844 viewport
+  // it threw away 151px, an 18% band of dead space top and bottom.
+  stageEl.style.width = `${ww}px`;
+  stageEl.style.height = `${wh}px`;
+  return { w: ww, h: wh };
 }
 
 // HUD sizing: scale relative to the stage's own shorter side instead of the
@@ -138,7 +144,15 @@ stageEl.appendChild(renderer.domElement);
 function resize() {
   const { w, h } = layoutStage();
   renderer.setSize(w, h, true);
-  camera.aspect = w / h; // real box aspect - fixed vertical FOV, free horizontal FOV
+  camera.aspect = w / h;
+  // Which FOV stays fixed depends on the shape of the screen, and it matters
+  // for fairness: pinning the VERTICAL field on a tall phone would narrow the
+  // horizontal view until the track edges fell off-screen, so on portrait we
+  // pin the HORIZONTAL field instead and let the extra height show more sky
+  // and more road ahead. Landscape keeps the fixed vertical field, so a wide
+  // desktop window never sees further down the track than a phone does.
+  camera.fov = w >= h ? BASE_FOV : vFovForHFov(PORTRAIT_HFOV, camera.aspect);
+  baseFov = camera.fov;
   camera.updateProjectionMatrix();
   updateUiScale(w, h);
 }
@@ -219,8 +233,6 @@ let camInit = false;
 let lastHudTier = 0;
 let lastRank = 0;
 let flashTimer = 0;
-const BASE_FOV = 62;
-const MAX_FOV = 80;
 let shake = 0;
 
 function updateCamera(dt) {
@@ -241,7 +253,7 @@ function updateCamera(dt) {
   // Subtle speed sensation: FOV widens as the hop tier climbs, eases back at idle/grounded.
   const hud = player.getHud();
   const tierRatio = Math.min(hud.tier / 3, 1);
-  const targetFov = BASE_FOV + (MAX_FOV - BASE_FOV) * tierRatio;
+  const targetFov = baseFov + (MAX_FOV - BASE_FOV) * tierRatio;
   camera.fov += (targetFov - camera.fov) * (1 - Math.pow(0.0005, dt));
   camera.updateProjectionMatrix();
 

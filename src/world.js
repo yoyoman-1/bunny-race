@@ -12,8 +12,8 @@
 // so the whole environment costs a handful of draw calls.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { toonify } from './toon.js?v=23';
-import { addOutline, getOutlineMaterial } from './outline.js?v=23';
+import { toonify } from './toon.js?v=25';
+import { addOutline, getOutlineMaterial } from './outline.js?v=25';
 
 // --- deterministic noise, so the world is identical every load ---
 function mulberry32(a) {

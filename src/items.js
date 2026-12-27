@@ -4,9 +4,9 @@
 // art is loaded; otherwise builds simple stand-in geometry - either way the
 // gameplay (collision radius + buff application) is identical.
 import * as THREE from 'three';
-import { toonify } from './toon.js?v=23';
-import { addOutline, getOutlineMaterial } from './outline.js?v=23';
-import * as sfx from './audio.js?v=23';
+import { toonify } from './toon.js?v=25';
+import { addOutline, getOutlineMaterial } from './outline.js?v=25';
+import * as sfx from './audio.js?v=25';
 
 const ITEM_RADIUS = 1.15;
 const CARROT_BOOST_MUL = 1.6;

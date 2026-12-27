@@ -5,8 +5,8 @@
 // assets.js's loadProps()); falls back to small procedural stand-ins so the
 // scene still reads as "a track" with no art loaded at all.
 import * as THREE from 'three';
-import { toonify } from './toon.js?v=23';
-import { addOutline, getOutlineMaterial } from './outline.js?v=23';
+import { toonify } from './toon.js?v=25';
+import { addOutline, getOutlineMaterial } from './outline.js?v=25';
 
 const FENCE_SPACING = 22; // arc-length units between posts, per side
 const FENCE_EDGE_GAP = 0.9;
